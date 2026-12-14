@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Meridian Motors — Operations Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0b;
+    --surface:#111113;
+    --surface-2:#17171a;
+    --surface-3:#1e1e22;
+    --border:#24242a;
+    --border-strong:#33333b;
+    --text:#ececec;
+    --text-dim:#8a8a92;
+    --text-faint:#5a5a62;
+    --accent:#ff5b1f;
+    --accent-soft:rgba(255,91,31,.12);
+    --green:#14b8a6;
+    --green-soft:rgba(20,184,166,.12);
+    --amber:#f59e0b;
+    --amber-soft:rgba(245,158,11,.12);
+    --red:#ef4444;
+    --red-soft:rgba(239,68,68,.12);
+    --blue:#3b82f6;
+    --blue-soft:rgba(59,130,246,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    font-size:14px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  ::selection{background:var(--accent);color:#fff}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:#444}
+
+  .app{display:grid;grid-template-columns:240px 1fr;height:100vh}
+
+  /* SIDEBAR */
+  .sidebar{
+    background:var(--surface);
+    border-right:1px solid var(--border);
+    display:flex;flex-direction:column;
+    padding:20px 14px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    padding:6px 8px 22px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:18px;
+  }
+  .brand-mark{
+    width:32px;height:32px;border-radius:8px;
+    background:linear-gradient(135deg,var(--accent),#c43a0a);
+    display:grid;place-items:center;
+    box-shadow:0 4px 14px -4px rgba(255,91,31,.5);
+  }
+  .brand-mark svg{width:18px;height:18px}
+  .brand-name{font-weight:700;letter-spacing:-.01em;font-size:15px}
+  .brand-sub{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.12em;margin-top:1px}
+
+  .nav-label{
+    font-size:10px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:.14em;
+    padding:14px 10px 6px;
+  }
+  .nav a{
+    display:flex;align-items:center;gap:11px;
+    padding:9px 10px;border-radius:7px;
+    color:var(--text-dim);text-decoration:none;
+    font-size:13.5px;font-weight:500;
+    transition:background .15s,color .15s;
+    position:relative;
+  }
+  .nav a:hover{background:var(--surface-2);color:var(--text)}
+  .nav a.active{background:var(--surface-3);color:var(--text)}
+  .nav a.active::before{
+    content:'';position:absolute;left:-14px;top:8px;bottom:8px;width:2px;
+    background:var(--accent);border-radius:0 2px 2px 0;
+  }
+  .nav a svg{width:16px;height:16px;flex-shrink:0;opacity:.85}
+  .nav .badge{
+    margin-left:auto;font-size:10px;font-weight:600;
+    background:var(--accent-soft);color:var(--accent);
+    padding:2px 6px;border-radius:4px;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  .sidebar-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--border)}
+  .user{
+    display:flex;align-items:center;gap:10px;padding:8px;
+    border-radius:8px;cursor:pointer;transition:background .15s;
+  }
+  .user:hover{background:var(--surface-2)}
+  .avatar{
+    width:32px;height:32px;border-radius:50%;
+    background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+    display:grid;place-items:center;
+    font-weight:600;font-size:12px;color:#fff;
+  }
+  .user-info{flex:1;min-width:0}
+  .user-name{font-size:13px;font-weight:600}
+  .user-role{font-size:11px;color:var(--text-faint)}
+
+  /* MAIN */
+  .main{display:flex;flex-direction:column;overflow:hidden}
+  .topbar{
+    display:flex;align-items:center;gap:16px;
+    padding:14px 28px;
+    border-bottom:1px solid var(--border);
+    background:var(--surface);
+  }
+  .search{
+    flex:1;max-width:420px;position:relative;
+  }
+  .search input{
+    width:100%;background:var(--surface-2);
+    border:1px solid var(--border);border-radius:8px;
+    padding:9px 12px 9px 36px;color:var(--text);
+    font-size:13px;font-family:inherit;
+    transition:border-color .15s,background .15s;
+  }
+  .search input:focus{outline:none;border-color:var(--border-strong);background:var(--surface-3)}
+  .search input::placeholder{color:var(--text-faint)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--text-faint)}
+  .kbd{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    font-family:'JetBrains Mono',monospace;font-size:10px;
+    color:var(--text-faint);background:var(--surface-3);
+    border:1px solid var(--border);padding:2px 6px;border-radius:4px;
+  }
+  .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .icon-btn{
+    width:36px;height:36px;border-radius:8px;
+    background:var(--surface-2);border:1px solid var(--border);
+    display:grid;place-items:center;cursor:pointer;
+    color:var(--text-dim);transition:all .15s;position:relative;
+  }
+  .icon-btn:hover{color:var(--text);border-color:var(--border-strong)}
+  .icon-btn svg{width:16px;height:16px}
+  .icon-btn .dot{
+    position:absolute;top:8px;right:9px;width:6px;height:6px;
+    background:var(--accent);border-radius:50%;
+    border:1.5px solid var(--surface-2);
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:9px 14px;border-radius:8px;
+    font-size:13px;font-weight:500;cursor:pointer;
+    border:1px solid transparent;font-family:inherit;
+    transition:all .15s;
+  }
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#e84f15;box-shadow:0 4px 14px -4px rgba(255,91,31,.5)}
+  .btn-ghost{background:var(--surface-2);color:var(--text);border-color:var(--border)}
+  .btn-ghost:hover{background:var(--surface-3);border-color:var(--border-strong)}
+  .btn svg{width:14px;height:14px}
+
+  /* CONTENT */
+  .content{
+    flex:1;overflow-y:auto;
+    padding:26px 28px 40px;
+  }
+  .page-head{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    margin-bottom:24px;gap:20px;flex-wrap:wrap;
+  }
+  .page-title{
+    font-family:'Instrument Serif',serif;
+    font-size:34px;font-weight:400;letter-spacing:-.01em;
+    line-height:1;
+  }
+  .page-title em{font-style:italic;color:var(--accent)}
+  .page-sub{color:var(--text-dim);font-size:13px;margin-top:6px}
+  .crumbs{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    padding:7px 12px;border-radius:7px;
+    background:var(--surface);border:1px solid var(--border);
+    font-size:12.5px;font-weight:500;color:var(--text-dim);
+    cursor:pointer;transition:all .15s;
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:inherit;
+  }
+  .chip:hover{color:var(--text);border-color:var(--border-strong)}
+  .chip.active{background:var(--surface-3);color:var(--text);border-color:var(--border-strong)}
+  .chip svg{width:12px;height:12px}
+
+  /* GRID */
+  .grid{display:grid;gap:18px}
+  .kpi-grid{grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+  .row-2{grid-template-columns:2fr 1fr;margin-bottom:18px}
+  .row-3{grid-template-columns:1fr 1fr;margin-bottom:18px}
+  .row-4{grid-template-columns:1fr}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    transition:border-color .2s;
+  }
+  .card:hover{border-color:var(--border-strong)}
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .card-title{font-size:13px;font-weight:600;letter-spacing:-.005em}
+  .card-sub{font-size:11.5px;color:var(--text-faint);margin-top:2px}
+  .card-actions{display:flex;gap:4px}
+  .mini-btn{
+    padding:5px 9px;border-radius:6px;
+    background:transparent;border:1px solid var(--border);
+    color:var(--text-dim);font-size:11.5px;font-weight:500;
+    cursor:pointer;font-family:inherit;transition:all .15s;
+  }
+  .mini-btn:hover{color:var(--text);border-color:var(--border-strong)}
+  .mini-btn.active{background:var(--surface-3);color:var(--text);border-color:var(--border-strong)}
+
+  /* KPI */
+  .kpi{position:relative;overflow:hidden}
+  .kpi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+  .kpi-label{font-size:12px;color:var(--text-dim);font-weight:500}
+  .kpi-icon{
+    width:32px;height:32px;border-radius:8px;
+    display:grid;place-items:center;
+  }
+  .kpi-icon svg{width:16px;height:16px}
+  .kpi-value{
+    font-family:'JetBrains Mono',monospace;
+    font-size:28px;font-weight:500;letter-spacing:-.02em;
+    line-height:1;margin-bottom:10px;
+  }
+  .kpi-foot{display:flex;align-items:center;gap:10px;font-size:12px}
+  .delta{
+    display:inline-flex;align-items:center;gap:3px;
+    padding:2px 7px;border-radius:5px;
+    font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;
+  }
+  .delta.up{background:var(--green-soft);color:var(--green)}
+  .delta.down{background:var(--red-soft);color:var(--red)}
+  .delta svg{width:10px;height:10px}
+  .kpi-vs{color:var(--text-faint);font-size:11.5px}
+  .spark{position:absolute;right:16px;bottom:16px;opacity:.85}
+
+  /* CHART */
+  .chart-wrap{position:relative;height:280px}
+  .chart-svg{width:100%;height:100%;overflow:visible}
+  .chart-legend{display:flex;gap:16px;font-size:12px;color:var(--text-dim)}
+  .legend-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .chart-tooltip{
+    position:absolute;pointer-events:none;
+    background:var(--surface-3);border:1px solid var(--border-strong);
+    border-radius:8px;padding:10px 12px;
+    font-size:12px;opacity:0;transition:opacity .15s;
+    box-shadow:0 8px 24px -8px rgba(0,0,0,.5);
+    z-index:10;
+  }
+  .chart-tooltip.show{opacity:1}
+  .tt-label{color:var(--text-faint);font-size:11px;margin-bottom:4px}
+  .tt-row{display:flex;align-items:center;gap:8px;margin-top:3px}
+  .tt-val{font-family:'JetBrains Mono',monospace;font-weight:500}
+
+  /* PRODUCTION */
+  .prod-item{
+    display:grid;grid-template-columns:1fr auto;gap:10px;
+    padding:12px 0;border-bottom:1px solid var(--border);
+  }
+  .prod-item:last-child{border-bottom:none}
+  .prod-model{font-size:13px;font-weight:500;margin-bottom:4px}
+  .prod-meta{font-size:11.5px;color:var(--text-faint);display:flex;gap:10px}
+  .prod-meta span{display:inline-flex;align-items:center;gap:4px}
+  .prod-bar{height:4px;background:var(--surface-3);border-radius:2px;overflow:hidden;margin-top:8px;grid-column:1/-1}
+  .prod-bar-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .prod-pct{
+    font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;
+    display:flex;align-items:center;
+  }
+  .status-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px}
+  .status-dot.green{background:var(--green);box-shadow:0 0 6px var(--green)}
+  .status-dot.amber{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+  .status-dot.red{background:var(--red);box-shadow:0 0 6px var(--red)}
+
+  /* INVENTORY */
+  .inv-row{
+    display:grid;grid-template-columns:110px 1fr 70px 70px;
+    align-items:center;gap:14px;
+    padding:11px 0;border-bottom:1px solid var(--border);
+    font-size:13px;
+  }
+  .inv-row:last-child{border-bottom:none}
+  .inv-row.head{
+    font-size:11px;color:var(--text-faint);text-transform:uppercase;
+    letter-spacing:.08em;padding-bottom:8px;border-bottom:1px solid var(--border-strong);
+  }
+  .inv-model{font-weight:500}
+  .inv-type{font-size:11px;color:var(--text-faint);margin-top:1px}
+  .inv-bar{height:6px;background:var(--surface-3);border-radius:3px;overflow:hidden;position:relative}
+  .inv-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),#ff8a5c)}
+  .inv-units{font-family:'JetBrains Mono',monospace;font-size:12.5px;text-align:right}
+  .inv-trend{font-family:'JetBrains Mono',monospace;font-size:11.5px;text-align:right}
+  .inv-trend.up{color:var(--green)}
+  .inv-trend.down{color:var(--red)}
+
+  /* REGION */
+  .region{
+    display:grid;grid-template-columns:1fr auto;gap:8px;
+    padding:12px 0;border-bottom:1px solid var(--border);
+  }
+  .region:last-child{border-bottom:none}
+  .region-name{font-size:13px;font-weight:500}
+  .region-sub{font-size:11.5px;color:var(--text-faint);margin-top:2px}
+  .region-val{
+    font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;
+    text-align:right;
+  }
+  .region-delta{font-size:11px;text-align:right;margin-top:2px}
+
+  /* TABLE */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{
+    text-align:left;font-size:11px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:.08em;font-weight:500;
+    padding:10px 14px;border-bottom:1px solid var(--border-strong);
+    cursor:pointer;user-select:none;
+  }
+  thead th:hover{color:var(--text-dim)}
+  thead th .sort{display:inline-block;margin-left:4px;opacity:.4}
+  thead th.sorted .sort{opacity:1;color:var(--accent)}
+  tbody td{
+    padding:14px;border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:var(--surface-2)}
+  tbody tr:last-child td{border-bottom:none}
+  .order-id{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim)}
+  .customer-cell{display:flex;align-items:center;gap:10px}
+  .cust-avatar{
+    width:28px;height:28px;border-radius:50%;
+    display:grid;place-items:center;font-size:10.5px;font-weight:600;color:#fff;
+    flex-shrink:0;
+  }
+  .cust-name{font-weight:500}
+  .cust-dealer{font-size:11px;color:var(--text-faint);margin-top:1px}
+  .model-cell{display:flex;align-items:center;gap:8px}
+  .model-swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:3px 9px;border-radius:5px;
+    font-size:11.5px;font-weight:500;
+  }
+  .status-pill.delivered{background:var(--green-soft);color:var(--green)}
+  .status-pill.in-transit{background:var(--blue-soft);color:var(--blue)}
+  .status-pill.production{background:var(--amber-soft);color:var(--amber)}
+  .status-pill.pending{background:var(--surface-3);color:var(--text-dim)}
+  .status-pill .sd{width:5px;height:5px;border-radius:50%;background:currentColor}
+  .amount{font-family:'JetBrains Mono',monospace;font-weight:500}
+  .row-actions{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+  tbody tr:hover .row-actions{opacity:1}
+  .row-btn{
+    width:26px;height:26px;border-radius:6px;
+    background:var(--surface-3);border:1px solid var(--border);
+    display:grid;place-items:center;cursor:pointer;
+    color:var(--text-dim);transition:all .15s;
+  }
+  .row-btn:hover{color:var(--text);border-color:var(--border-strong)}
+  .row-btn svg{width:12px;height:12px}
+
+  .table-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 0 0;font-size:12px;color:var(--text-dim);
+  }
+  .pagination{display:flex;gap:4px}
+  .page-btn{
+    min-width:28px;height:28px;border-radius:6px;
+    background:transparent;border:1px solid var(--border);
+    color:var(--text-dim);cursor:pointer;font-family:inherit;
+    font-size:12px;padding:0 8px;transition:all .15s;
+  }
+  .page-btn:hover{color:var(--text);border-color:var(--border-strong)}
+  .page-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* ANIMATIONS */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .card,.kpi{animation:fadeUp .4s ease both}
+  .kpi:nth-child(1){animation-delay:.05s}
+  .kpi:nth-child(2){animation-delay:.1s}
+  .kpi:nth-child(3){animation-delay:.15s}
+  .kpi:nth-child(4){animation-delay:.2s}
+
+  @media(max-width:1280px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr)}
+    .row-2,.row-3{grid-template-columns:1fr}
+  }
+  @media(max-width:768px){
+    .app{grid-template-columns:1fr}
+    .sidebar{display:none}
+    .kpi-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 14l2-6a3 3 0 0 1 2.8-2h10.4A3 3 0 0 1 21 8l2 6v5a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="15" r="1.5" fill="#fff"/><circle cx="16.5" cy="15" r="1.5" fill="#fff"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Meridian Motors</div>
+        <div class="brand-sub">Operations Console</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Overview</div>
+    <nav class="nav">
+      <a href="#" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+        Sales
+        <span class="badge">+12%</span>
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+        Inventory
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Production
+      </a>
+    </nav>
+
+    <div class="nav-label">Network</div>
+    <nav class="nav">
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-8h6v8"/></svg>
+        Dealers
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+        Customers
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+        Reports
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-6.2-8.55"/><path d="M21 4v5h-5"/></svg>
+        Fleet Service
+        <span class="badge">3</span>
+      </a>
+    </nav>
+
+    <div class="nav-label">System</div>
+    <nav class="nav">
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6M4.2 4.2l4.3 4.3m7 7l4.3 4.3M1 12h6m10 0h6M4.2 19.8l4.3-4.3m7-7l4.3-4.3"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="user">
+        <div class="avatar">AR</div>
+        <div class="user-info">
+          <div class="user-name">Amir Raza</div>
+          <div class="user-role">Regional Director</div>
+        </div>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-faint)"><path d="M8 9l4-4 4 4M16 15l-4 4-4-4"/></svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search orders, models, dealers, VINs..." />
+        <span class="kbd">⌘K</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="dot"></span>
+        </button>
+        <button class="icon-btn" title="Messages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+          Export
+        </button>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          New Order
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <div class="crumbs">Console / Overview</div>
+          <h1 class="page-title">Fleet <em>overview</em> — Q4 performance</h1>
+          <p class="page-sub">Live snapshot across 14 manufacturing plants and 312 dealerships. Last sync 2 minutes ago.</p>
+        </div>
+        <div class="filters">
+          <button class="chip" data-range="7d">7D</button>
+          <button class="chip" data-range="30d">30D</button>
+          <button class="chip active" data-range="90d">90D</button>
+          <button class="chip" data-range="1y">1Y</button>
+          <button class="chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Oct 1 — Dec 14, 2026
+          </button>
+          <button class="chip">
+            All regions
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid kpi-grid">
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div class="kpi-label">Units delivered</div>
+            <div class="kpi-icon" style="background:var(--accent-soft);color:var(--accent)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13l2-6a2 2 0 0 1 2-1.5h10a2 2 0 0 1 2 1.5l2 6v5h-3v-1H6v1H3v-5z"/><circle cx="7.5" cy="15.5" r="1.2"/><circle cx="16.5" cy="15.5" r="1.2"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value" data-count="14827">0</div>
+          <div class="kpi-foot">
+            <span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 15l6-6 6 6"/></svg>12.4%</span>
+            <span class="kpi-vs">vs. last quarter</span>
+          </div>
+          <svg class="spark" width="80" height="30" viewBox="0 0 80 30"><polyline fill="none" stroke="#ff5b1f" stroke-width="1.5" points="0,22 10,18 20,20 30,14 40,16 50,10 60,12 70,6 80,8"/></svg>
+        </div>
+
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div class="kpi-label">Revenue</div>
+            <div class="kpi-icon" style="background:var(--green-soft);color:var(--green)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value">$<span data-count="842" data-suffix="M">0</span></div>
+          <div class="kpi-foot">
+            <span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 15l6-6 6 6"/></svg>8.7%</span>
+            <span class="kpi-vs">vs. last quarter</span>
+          </div>
+          <svg class="spark" width="80" height="30" viewBox="0 0 80 30"><polyline fill="none" stroke="#14b8a6" stroke-width="1.5" points="0,20 10,22 20,16 30,18 40,12 50,14 60,8 70,10 80,4"/></svg>
+        </div>
+
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div class="kpi-label">Active orders</div>
+            <div class="kpi-icon" style="background:var(--blue-soft);color:var(--blue)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value" data-count="2341">0</div>
+          <div class="kpi-foot">
+            <span class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>3.2%</span>
+            <span class="kpi-vs">vs. last quarter</span>
+          </div>
+          <svg class="spark" width="80" height="30" viewBox="0 0 80 30"><polyline fill="none" stroke="#3b82f6" stroke-width="1.5" points="0,8 10,10 20,6 30,12 40,10 50,16 60,14 70,18 80,20"/></svg>
+        </div>
+
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div class="kpi-label">Avg. delivery time</div>
+            <div class="kpi-icon" style="background:var(--amber-soft);color:var(--amber)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value"><span data-count="18">0</span><span style="font-size:16px;color:var(--text-dim);margin-left:3px">days</span></div>
+          <div class="kpi-foot">
+            <span class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 15l6-6 6 6"/></svg>4.1d</span>
+            <span class="kpi-vs">faster than Q3</span>
+          </div>
+          <svg class="spark" width="80" height="30" viewBox="0 0 80 30"><polyline fill="none" stroke="#f59e0b" stroke-width="1.5" points="0,6 10,10 20,8 30,14 40,12 50,18 60,16 70,22 80,24"/></svg>
+        </div>
+      </div>
+
+      <!-- ROW 2: CHART + PRODUCTION -->
+      <div class="grid row-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Sales volume vs. production output</div>
+              <div class="card-sub">Weekly units · trailing 12 weeks</div>
+            </div>
+            <div class="card-actions">
+              <div class="chart-legend">
+                <span><span class="legend-dot" style="background:var(--accent)"></span>Sold</span>
+                <span><span class="legend-dot" style="background:var(--text-faint)"></span>Produced</span>
+              </div>
+              <button class="mini-btn active">Units</button>
+              <button class="mini-btn">Revenue</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg class="chart-svg" id="salesChart" viewBox="0 0 800 280" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="chartTooltip"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Production pipeline</div>
+              <div class="card-sub">Live from 14 plants</div>
+            </div>
+            <button class="mini-btn">View all</button>
+          </div>
+          <div id="prodList"></div>
+        </div>
+      </div>
+
+      <!-- ROW 3: INVENTORY + REGIONS -->
+      <div class="grid row-3">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Inventory by model</div>
+              <div class="card-sub">Units in stock across all lots</div>
+            </div>
+            <button class="mini-btn">Manage</button>
+          </div>
+          <div class="inv-row head">
+            <div>Model</div>
+            <div>Stock level</div>
+            <div style="text-align:right">Units</div>
+            <div style="text-align:right">30d</div>
+          </div>
+          <div id="invList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Regional performance</div>
+              <div class="card-sub">Q4 deliveries by market</div>
+            </div>
+            <button class="mini-btn">Details</button>
+          </div>
+          <div id="regionList"></div>
+        </div>
+      </div>
+
+      <!-- ROW 4: ORDERS TABLE -->
+      <div class="grid row-4">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Recent orders</div>
+              <div class="card-sub">Latest 8 transactions across the network</div>
+            </div>
+            <div class="card-actions">
+              <button class="mini-btn active">All</button>
+              <button class="mini-btn">Pending</button>
+              <button class="mini-btn">In transit</button>
+              <button class="mini-btn">Delivered</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="ordersTable">
+              <thead>
+                <tr>
+                  <th data-sort="id">Order <span class="sort">↕</span></th>
+                  <th data-sort="customer">Customer <span class="sort">↕</span></th>
+                  <th data-sort="model">Model <span class="sort">↕</span></th>
+                  <th data-sort="status">Status <span class="sort">↕</span></th>
+                  <th data-sort="amount">Amount <span class="sort">↕</span></th>
+                  <th data-sort="date">Date <span class="sort">↕</span></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <div>Showing <strong style="color:var(--text)">1–8</strong> of <strong style="color:var(--text)">2,341</strong> orders</div>
+            <div class="pagination">
+              <button class="page-btn">‹</button>
+              <button class="page-btn active">1</button>
+              <button class="page-btn">2</button>
+              <button class="page-btn">3</button>
+              <button class="page-btn">…</button>
+              <button class="page-btn">293</button>
+              <button class="page-btn">›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ---------- Animated counters ----------
+  document.querySelectorAll('[data-count]').forEach(el=>{
+    const target = parseInt(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const dur = 1200;
+    const start = performance.now();
+    function tick(now){
+      const p = Math.min(1,(now-start)/dur);
+      const eased = 1 - Math.pow(1-p,3);
+      const val = Math.floor(target*eased);
+      el.textContent = val.toLocaleString() + suffix;
+      if(p<1) requestAnimationFrame(tick);
+      else el.textContent = target.toLocaleString() + suffix;
+    }
+    requestAnimationFrame(tick);
+  });
+
+  // ---------- Sales chart ----------
+  (function(){
+    const svg = document.getElementById('salesChart');
+    const W = 800, H = 280, PAD_L = 40, PAD_R = 20, PAD_T = 20, PAD_B = 40;
+    const sold =    [820, 910, 880, 1020, 1150, 1080, 1240, 1180, 1320, 1410, 1380, 1520];
+    const prod =    [900, 880, 950, 1000, 1100, 1180, 1200, 1260, 1280, 1350, 1420, 1480];
+    const weeks =   ['W38','W39','W40','W41','W42','W43','W44','W45','W46','W47','W48','W49'];
+    const max = 1600;
+    const chartW = W - PAD_L - PAD_R;
+    const chartH = H - PAD_T - PAD_B;
+
+    // grid
+    let grid = '';
+    for(let i=0;i<=4;i++){
+      const y = PAD_T + (chartH/4)*i;
+      const val = Math.round(max - (max/4)*i);
+      grid += `<line x1="${PAD_L}" y1="${y}" x2="${W-PAD_R}" y2="${y}" stroke="#24242a" stroke-width="1"/>`;
+      grid += `<text x="${PAD_L-8}" y="${y+4}" fill="#5a5a62" font-size="10" font-family="JetBrains Mono" text-anchor="end">${val}</text>`;
+    }
+    // x labels
+    weeks.forEach((w,i)=>{
+      const x = PAD_L + (chartW/(weeks.length-1))*i;
+      grid += `<text x="${x}" y="${H-14}" fill="#5a5a62" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${w}</text>`;
+    });
+
+    function path(data, close){
+      return data.map((v,i)=>{
+        const x = PAD_L + (chartW/(data.length-1))*i;
+        const y = PAD_T + chartH - (v/max)*chartH;
+        return (i===0?'M':'L')+x.toFixed(1)+','+y.toFixed(1);
+      }).join(' ') + (close?` L${PAD_L+chartW},${PAD_T+chartH} L${PAD_L},${PAD_T+chartH} Z`:'');
+    }
+
+    const prodPath = path(prod);
+    const soldPath = path(sold);
+    const soldArea = path(sold,true);
+
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="soldGrad" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stop-color="#ff5b1f" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="#ff5b1f" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      ${grid}
+      <path d="${soldArea}" fill="url(#soldGrad)"/>
+      <path d="${prodPath}" fill="none" stroke="#5a5a62" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <path d="${soldPath}" fill="none" stroke="#ff5b1f" stroke-width="2"/>
+      ${sold.map((v,i)=>{
+        const x = PAD_L + (chartW/(sold.length-1))*i;
+        const y = PAD_T + chartH - (v/max)*chartH;
+        return `<circle class="pt" data-i="${i}" cx="${x}" cy="${y}" r="3.5" fill="#0a0a0b" stroke="#ff5b1f" stroke-width="2"/>`;
+      }).join('')}
+    `;
+
+    // tooltip
+    const tip = document.getElementById('chartTooltip');
+    svg.addEventListener('mousemove',e=>{
+      const rect = svg.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (W/rect.width);
+      const idx = Math.round(((x - PAD_L) / chartW) * (weeks.length-1));
+      if(idx<0 || idx>=weeks.length){tip.classList.remove('show');return;}
+      tip.classList.add('show');
+      tip.innerHTML = `
+        <div class="tt-label">Week ${weeks[idx]} · 2026</div>
+        <div class="tt-row"><span class="legend-dot" style="background:#ff5b1f"></span>Sold <span class="tt-val" style="margin-left:auto">${sold[idx].toLocaleString()}</span></div>
+        <div class="tt-row"><span class="legend-dot" style="background:#5a5a62"></span>Produced <span class="tt-val" style="margin-left:auto">${prod[idx].toLocaleString()}</span></div>
+      `;
+      const tipX = (e.clientX - rect.left) + 14;
+      const tipY = (e.clientY - rect.top) - 10;
+      tip.style.left = Math.min(tipX, rect.width - 180) + 'px';
+      tip.style.top = tipY + 'px';
+    });
+    svg.addEventListener('mouseleave',()=>tip.classList.remove('show'));
+  })();
+
+  // ---------- Production pipeline ----------
+  const prodData = [
+    {model:'Volt EV',meta:'Plant 04 · Berlin',pct:87,status:'green',eta:'On schedule'},
+    {model:'Apex S1 Sedan',meta:'Plant 02 · Detroit',pct:64,status:'green',eta:'2 days ahead'},
+    {model:'Kross X7 SUV',meta:'Plant 09 · Pune',pct:42,status:'amber',eta:'Supply delay'},
+    {model:'Vanta GT',meta:'Plant 01 · Stuttgart',pct:91,status:'green',eta:'On schedule'},
+    {model:'Nomad Pickup',meta:'Plant 11 · Texas',pct:28,status:'red',eta:'Line maintenance'},
+  ];
+  const prodList = document.getElementById('prodList');
+  prodList.innerHTML = prodData.map(p=>`
+    <div class="prod-item">
+      <div>
+        <div class="prod-model"><span class="status-dot ${p.status}"></span>${p.model}</div>
+        <div class="prod-meta"><span>${p.meta}</span><span>·</span><span>${p.eta}</span></div>
+      </div>
+      <div class="prod-pct">${p.pct}%</div>
+      <div class="prod-bar"><div class="prod-bar-fill" style="width:0;background:${p.status==='green'?'var(--green)':p.status==='amber'?'var(--amber)':'var(--red)'}"></div></div>
+    </div>
+  `).join('');
+  setTimeout(()=>{
+    prodList.querySelectorAll('.prod-bar-fill').forEach((el,i)=>{
+      el.style.width = prodData[i].pct + '%';
+    });
+  },100);
+
+  // ---------- Inventory ----------
+  const invData = [
+    {model:'Volt EV',type:'Electric · 2027',units:1842,pct:92,trend:'+18.4%',up:true,color:'#14b8a6'},
+    {model:'Apex S1',type:'Sedan · Flagship',units:1204,pct:60,trend:'+6.2%',up:true,color:'#ff5b1f'},
+    {model:'Kross X7',type:'SUV · 7-seater',units:986,pct:49,trend:'-2.1%',up:false,color:'#3b82f6'},
+    {model:'Vanta GT',type:'Sports · Coupe',units:412,pct:20,trend:'+24.8%',up:true,color:'#f59e0b'},
+    {model:'Nomad',type:'Pickup · 4×4',units:678,pct:34,trend:'-8.6%',up:false,color:'#8b5cf6'},
+  ];
+  const invList = document.getElementById('invList');
+  invList.innerHTML = invData.map(i=>`
+    <div class="inv-row">
+      <div>
+        <div class="inv-model">${i.model}</div>
+        <div class="inv-type">${i.type}</div>
+      </div>
+      <div class="inv-bar"><div class="inv-bar-fill" style="width:${i.pct}%;background:${i.color}"></div></div>
+      <div class="inv-units">${i.units.toLocaleString()}</div>
+      <div class="inv-trend ${i.up?'up':'down'}">${i.trend}</div>
+    </div>
+  `).join('');
+
+  // ---------- Regions ----------
+  const regionData = [
+    {name:'North America',sub:'USA · Canada · Mexico',val:'$312M',delta:'+9.2%',up:true},
+    {name:'Europe',sub:'EU · UK · Nordics',val:'$248M',delta:'+11.4%',up:true},
+    {name:'Asia Pacific',sub:'India · Japan · ASEAN',val:'$186M',delta:'+18.7%',up:true},
+    {name:'Middle East',sub:'GCC · Levant',val:'$64M',delta:'-3.1%',up:false},
+    {name:'Latin America',sub:'Brazil · Argentina',val:'$32M',delta:'+4.8%',up:true},
+  ];
+  const regionList = document.getElementById('regionList');
+  regionList.innerHTML = regionData.map(r=>`
+    <div class="region">
+      <div>
+        <div class="region-name">${r.name}</div>
+        <div class="region-sub">${r.sub}</div>
+      </div>
+      <div>
+        <div class="region-val">${r.val}</div>
+        <div class="region-delta" style="color:${r.up?'var(--green)':'var(--red)'}">${r.up?'↑':'↓'} ${r.delta}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // ---------- Orders table ----------
+  const orders = [
+    {id:'MM-48291',name:'Helena Voss',dealer:'Stuttgart Premium',model:'Vanta GT',color:'#f59e0b',status:'delivered',amount:'$128,400',date:'Dec 12, 2026',avatar:'HV',ac:'linear-gradient(135deg,#f59e0b,#ef4444)'},
+    {id:'MM-48287',name:'Kenji Tanaka',dealer:'Tokyo Meridian',model:'Volt EV',color:'#14b8a6',status:'in-transit',amount:'$74,900',date:'Dec 11, 2026',avatar:'KT',ac:'linear-gradient(135deg,#14b8a6,#3b82f6)'},
+    {id:'MM-48284',name:'Sofia Marchetti',dealer:'Milano Centrale',model:'Apex S1',color:'#ff5b1f',status:'production',amount:'$92,500',date:'Dec 10, 2026',avatar:'SM',ac:'linear-gradient(135deg,#8b5cf6,#ec4899)'},
+    {id:'MM-48279',name:'David Okafor',dealer:'Lagos Flagship',model:'Kross X7',color:'#3b82f6',status:'in-transit',amount:'$68,200',date:'Dec 09, 2026',avatar:'DO',ac:'linear-gradient(135deg,#3b82f6,#06b6d4)'},
+    {id:'MM-48276',name:'Priya Raghavan',dealer:'Mumbai South',model:'Volt EV',color:'#14b8a6',status:'delivered',amount:'$71,800',date:'Dec 08, 2026',avatar:'PR',ac:'linear-gradient(135deg,#14b8a6,#84cc16)'},
+    {id:'MM-48271',name:'Marcus Lindqvist',dealer:'Stockholm Norra',model:'Nomad',color:'#8b5cf6',status:'pending',amount:'$54,600',date:'Dec 07, 2026',avatar:'ML',ac:'linear-gradient(135deg,#8b5cf6,#3b82f6)'},
+    {id:'MM-48268',name:'Amina Khalil',dealer:'Dubai Marina',model:'Vanta GT',color:'#f59e0b',status:'production',amount:'$134,200',date:'Dec 06, 2026',avatar:'AK',ac:'linear-gradient(135deg,#f59e0b,#ff5b1f)'},
+    {id:'MM-48263',name:'James Whitfield',dealer:'Chicago Lakeshore',model:'Apex S1',color:'#ff5b1f',status:'delivered',amount:'$88,900',date:'Dec 05, 2026',avatar:'JW',ac:'linear-gradient(135deg,#ef4444,#f59e0b)'},
+  ];
+  const statusLabel = {delivered:'Delivered','in-transit':'In transit',production:'In production',pending:'Pending'};
+  const tbody = document.getElementById('ordersBody');
+  function renderOrders(list){
+    tbody.innerHTML = list.map(o=>`
+      <tr>
+        <td><span class="order-id">${o.id}</span></td>
+        <td>
+          <div class="customer-cell">
+            <div class="cust-avatar" style="background:${o.ac}">${o.avatar}</div>
+            <div>
+              <div class="cust-name">${o.name}</div>
+              <div class="cust-dealer">${o.dealer}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="model-cell">
+            <span class="model-swatch" style="background:${o.color}"></span>
+            ${o.model}
+          </div>
+        </td>
+        <td><span class="status-pill ${o.status}"><span class="sd"></span>${statusLabel[o.status]}</span></td>
+        <td><span class="amount">${o.amount}</span></td>
+        <td style="color:var(--text-dim)">${o.date}</td>
+        <td>
+          <div class="row-actions">
+            <button class="row-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <button class="row-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            <button class="row-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+  renderOrders(orders);
+
+  // table sorting
+  let sortKey = null, sortDir = 1;
+  document.querySelectorAll('#ordersTable thead th[data-sort]').forEach(th=>{
+    th.addEventListener('click',()=>{
+      const key = th.dataset.sort;
+      if(sortKey===key) sortDir*=-1; else {sortKey=key;sortDir=1;}
+      document.querySelectorAll('#ordersTable thead th').forEach(t=>t.classList.remove('sorted'));
+      th.classList.add('sorted');
+      const sorted = [...orders].sort((a,b)=>{
+        let va=a[key],vb=b[key];
+        if(key==='amount'){va=parseFloat(va.replace(/[^0-9.]/g,''));vb=parseFloat(vb.replace(/[^0-9.]/g,''));}
+        if(typeof va==='string') return va.localeCompare(vb)*sortDir;
+        return (va-vb)*sortDir;
+      });
+      renderOrders(sorted);
+    });
+  });
+
+  // filter chips
+  document.querySelectorAll('.filters .chip[data-range]').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      document.querySelectorAll('.filters .chip[data-range]').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  // table filter buttons
+  document.querySelectorAll('.card-actions .mini-btn').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      const parent = e.target.closest('.card-actions');
+      parent.querySelectorAll('.mini-btn').forEach(b=>b.classList.remove('active'));
+      e.target.classList.add('active');
+    });
+  });
+
+  // pagination
+  document.querySelectorAll('.page-btn').forEach(b=>{
+    b.addEventListener('click',e=>{
+      const t = e.target;
+      if(t.textContent==='‹'||t.textContent==='›'||t.textContent==='…') return;
+      t.closest('.pagination').querySelectorAll('.page-btn').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
